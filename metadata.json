@@ -1,0 +1,6 @@
+{
+  "name": "Ceria Islami",
+  "description": "Aplikasi edukasi anak TK usia 4–6 tahun bernuansa Islami modern untuk belajar huruf Hijaiyah, doa, angka, dan karakter mulia di rumah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
