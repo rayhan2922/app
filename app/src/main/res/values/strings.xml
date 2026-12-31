@@ -45,4 +45,24 @@
     <string name="report_reset_message">Semua tanda selesai dan bintang kuis Hijaiyah akan dikembalikan ke nol.</string>
     <string name="report_reset_confirm">Ulangi</string>
     <string name="report_reset_cancel">Batal</string>
+    <string name="salma_greeting_play">Putar Sapaan</string>
+    <string name="salma_greeting_stop">Hentikan</string>
+    <string name="salma_greeting_replay">Putar Ulang</string>
+    <string name="salma_greeting_playing">Sedang memutar sapaan Bu Guru Salma…</string>
+    <string name="cd_salma_play">Putar sapaan suara Bu Guru Salma</string>
+    <string name="cd_salma_stop">Hentikan sapaan suara Bu Guru Salma</string>
+    <string name="cd_salma_replay">Putar ulang sapaan suara Bu Guru Salma</string>
+    <string name="audio_state_playing">Sedang diputar</string>
+    <string name="audio_state_paused">Dijeda</string>
+    <string name="audio_state_ready">Siap diputar</string>
+    <string name="audio_badge_recorded">Rekaman</string>
+    <string name="audio_badge_offline">Suara Offline</string>
+    <string name="cd_audio_play">Dengarkan audio</string>
+    <string name="cd_audio_pause">Jeda audio</string>
+    <string name="cd_audio_replay">Ulangi audio</string>
+    <string name="cd_audio_stop">Berhenti memutar audio</string>
+    <string name="cd_audio_volume">Atur volume suara</string>
+    <string name="cd_audio_mute">Bisukan atau aktifkan suara</string>
+    <string name="audio_volume_title">Pengaturan Volume Suara</string>
+    <string name="audio_volume_muted">Suara sedang dibisukan</string>
 </resources>

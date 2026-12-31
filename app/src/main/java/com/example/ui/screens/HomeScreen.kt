@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
@@ -88,6 +90,10 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenParentArea: () -> Unit,
     onSpeakGreeting: (String, SpeechLang) -> Unit,
+    isSalmaGreetingPlaying: Boolean = false,
+    onReplayGreeting: (() -> Unit)? = null,
+    isAudioMuted: Boolean = false,
+    onOpenVolumeSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val totalLetters = HijaiyahData.letters.size
@@ -150,11 +156,23 @@ fun HomeScreen(
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         StarCounterPill(
                             stars = childProfile.totalQuizStars,
                             modifier = Modifier.testTag("home_star_counter"),
                         )
+                        if (onOpenVolumeSettings != null) {
+                            IconButton(
+                                onClick = onOpenVolumeSettings,
+                                modifier = Modifier.testTag("home_volume_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (isAudioMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = stringResource(R.string.cd_audio_volume),
+                                    tint = SageDark,
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = onOpenParentArea,
                             modifier = Modifier.testTag("home_parent_lock_button"),
@@ -176,7 +194,14 @@ fun HomeScreen(
             item(key = "teacher_welcome") {
                 TeacherGuideCard(
                     message = "Assalamu’alaikum ${childProfile.childName}! Yuk pilih pelajaran seru atau main game edukasi hari ini.",
+                    isPlaying = isSalmaGreetingPlaying,
                     onSpeak = {
+                        onSpeakGreeting(
+                            "Assalamu'alaikum ${childProfile.childName}! Yuk belajar ceria bersama Bu Guru Salma hari ini.",
+                            SpeechLang.INDONESIAN,
+                        )
+                    },
+                    onReplay = onReplayGreeting ?: {
                         onSpeakGreeting(
                             "Assalamu'alaikum ${childProfile.childName}! Yuk belajar ceria bersama Bu Guru Salma hari ini.",
                             SpeechLang.INDONESIAN,

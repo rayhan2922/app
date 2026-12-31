@@ -115,8 +115,10 @@ fun IslamicBasicsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "islam_teacher") {
+                    val guideMsg = "Mari mengenal $selectedCategory dengan penuh cinta dan rasa syukur kepada Allah!"
                     TeacherGuideCard(
-                        message = "Mari mengenal $selectedCategory dengan penuh cinta dan rasa syukur kepada Allah!",
+                        message = guideMsg,
+                        onSpeak = { onListen("islam_guide_${selectedCategory.lowercase().replace(" ", "_")}", guideMsg, SpeechLang.INDONESIAN) },
                     )
                 }
 

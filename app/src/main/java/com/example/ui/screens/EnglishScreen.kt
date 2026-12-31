@@ -111,8 +111,10 @@ fun EnglishScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "en_teacher") {
+                    val guideMsg = "Let’s learn English! Ketuk kartu untuk mendengar pengucapan Bahasa Inggris yang jelas."
                     TeacherGuideCard(
-                        message = "Let’s learn English! Ketuk kartu untuk mendengar pengucapan Bahasa Inggris yang jelas.",
+                        message = guideMsg,
+                        onSpeak = { onListen("guide_english", guideMsg, SpeechLang.INDONESIAN) },
                     )
                 }
 

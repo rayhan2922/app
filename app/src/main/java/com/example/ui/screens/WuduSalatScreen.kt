@@ -120,12 +120,15 @@ fun WuduSalatScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "ws_guide") {
+                    val guideMsg = if (tab == 0) {
+                        "Sebelum salat, kita berwudu dulu dengan tertib dari langkah 1 sampai 9 ya!"
+                    } else {
+                        "Ayo ikuti gerakan salat satu per satu dengan tenang dan penuh kekhusyukan."
+                    }
+                    val guideId = if (tab == 0) "guide_wudu" else "guide_salat"
                     TeacherGuideCard(
-                        message = if (tab == 0) {
-                            "Sebelum salat, kita berwudu dulu dengan tertib dari langkah 1 sampai 9 ya!"
-                        } else {
-                            "Ayo ikuti gerakan salat satu per satu dengan tenang dan penuh kekhusyukan."
-                        },
+                        message = guideMsg,
+                        onSpeak = { onListen(guideId, guideMsg, SpeechLang.INDONESIAN) },
                     )
                 }
 

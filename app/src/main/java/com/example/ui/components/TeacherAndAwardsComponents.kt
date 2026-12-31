@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,12 +33,17 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -179,57 +186,146 @@ fun TeacherSalmaAvatar(
 fun TeacherGuideCard(
     message: String,
     onSpeak: (() -> Unit)? = null,
+    isPlaying: Boolean = false,
+    onReplay: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = GoldSoft,
-        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = if (isPlaying) 0.9f else 0.45f)),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (onSpeak != null) Modifier.clickable(onClick = onSpeak) else Modifier)
+                .then(
+                    if (onSpeak != null && onReplay == null) {
+                        Modifier.clickable(onClick = onSpeak)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TeacherSalmaAvatar(size = 50.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (onSpeak != null && onReplay != null) {
+                            Modifier.clickable(onClick = onSpeak)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                TeacherSalmaAvatar(size = 50.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "Bu Guru Salma",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = GoldOnContainer,
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = GoldAccent,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
                     Text(
-                        text = "Bu Guru Salma",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = GoldOnContainer,
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = GoldAccent,
-                        modifier = Modifier.size(13.dp),
+                        text = if (isPlaying) stringResource(R.string.salma_greeting_playing) else message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF3E3524),
                     )
                 }
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF3E3524),
-                )
+                if (onSpeak != null && onReplay == null) {
+                    IconButton(onClick = onSpeak) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = stringResource(R.string.cd_salma_play),
+                            tint = GoldOnContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
-            if (onSpeak != null) {
-                IconButton(onClick = onSpeak) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = "Dengarkan Bu Guru Salma",
-                        tint = GoldOnContainer,
-                        modifier = Modifier.size(20.dp),
-                    )
+
+            if (onSpeak != null && onReplay != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onSpeak,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isPlaying) Terracotta else SagePrimary,
+                            contentColor = Color.White,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("salma_greeting_play_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (isPlaying) {
+                                stringResource(R.string.cd_salma_stop)
+                            } else {
+                                stringResource(R.string.cd_salma_play)
+                            },
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isPlaying) {
+                                stringResource(R.string.salma_greeting_stop)
+                            } else {
+                                stringResource(R.string.salma_greeting_play)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onReplay,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.2.dp, GoldAccent),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White.copy(alpha = 0.72f),
+                            contentColor = GoldOnContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("salma_greeting_replay_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Replay,
+                            contentDescription = stringResource(R.string.cd_salma_replay),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.salma_greeting_replay),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

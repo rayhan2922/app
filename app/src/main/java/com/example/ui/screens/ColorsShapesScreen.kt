@@ -121,12 +121,15 @@ fun ColorsShapesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "ws_teacher") {
+                    val guideText = if (tab == 0) {
+                        "Lihat warna-warna indah ciptaan Allah! Ketuk kartu untuk mendengar namanya dan tandai bila sudah hafal."
+                    } else {
+                        "Kenali bentuk lingkaran, bintang, hingga bulan sabit di sekitarmu!"
+                    }
+                    val guideId = if (tab == 0) "guide_warna" else "guide_bentuk"
                     TeacherGuideCard(
-                        message = if (tab == 0) {
-                            "Lihat warna-warna indah ciptaan Allah! Ketuk kartu untuk mendengar namanya dan tandai bila sudah hafal."
-                        } else {
-                            "Kenali bentuk lingkaran, bintang, hingga bulan sabit di sekitarmu!"
-                        },
+                        message = guideText,
+                        onSpeak = { onListen(guideId, guideText, SpeechLang.INDONESIAN) },
                     )
                 }
 

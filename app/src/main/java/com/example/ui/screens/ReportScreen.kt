@@ -59,6 +59,7 @@ import com.example.data.model.HijaiyahData
 import com.example.data.model.LearningModulesCatalog
 import com.example.ui.components.CircularMasteryRing
 import com.example.ui.components.LocalArtworkImage
+import com.example.ui.components.TeacherGuideCard
 import com.example.ui.components.islamicPatternBackground
 import com.example.ui.theme.ArabicFontFamily
 import com.example.ui.theme.GoldAccent
@@ -79,6 +80,8 @@ fun ReportScreen(
     onOpenProfileAwards: () -> Unit,
     onOpenParentDashboard: () -> Unit,
     onGoToHijaiyah: () -> Unit,
+    isSummaryPlaying: Boolean = false,
+    onSpeakSummary: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val totalLetters = HijaiyahData.letters.size
@@ -165,6 +168,17 @@ fun ReportScreen(
                     ReportStatCard(Icons.Rounded.Star, childProfile.totalQuizStars.toString(), "Bintang", GoldContainer, GoldOnContainer, Modifier.weight(1f))
                     ReportStatCard(Icons.Rounded.GraphicEq, "${totalListens}x", "Latihan", MaterialTheme.colorScheme.surface, SagePrimary, Modifier.weight(1f))
                 }
+            }
+
+            item(key = "report_teacher_summary") {
+                val pct = (overallFraction * 100).toInt()
+                val summaryMsg = "MasyaAllah ${childProfile.childName}! Kamu sudah mengumpulkan ${childProfile.totalQuizStars} bintang, " +
+                    "membuka $unlockedBadges lencana, dan menguasai $masteredHijaiyah huruf Hijaiyah. Progres belajarmu $pct persen. Tetap semangat ya!"
+                TeacherGuideCard(
+                    message = summaryMsg,
+                    isPlaying = isSummaryPlaying,
+                    onSpeak = onSpeakSummary?.let { speak -> { speak(summaryMsg) } },
+                )
             }
 
             item(key = "quick_actions") {

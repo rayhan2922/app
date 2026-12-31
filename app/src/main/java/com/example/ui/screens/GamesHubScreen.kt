@@ -50,6 +50,7 @@ fun GamesHubScreen(
     gameScoresMap: Map<String, GameScoreEntity>,
     onBack: () -> Unit,
     onOpenGame: (EduGameDefinition) -> Unit,
+    onSpeakGuide: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val games = GamesAndAwardsData.games
@@ -85,6 +86,7 @@ fun GamesHubScreen(
                 item(key = "games_teacher") {
                     TeacherGuideCard(
                         message = "Ayo pilih 1 dari 11 permainan edukasi seru untuk mengumpulkan bintang kebaikan!",
+                        onSpeak = onSpeakGuide,
                     )
                 }
 

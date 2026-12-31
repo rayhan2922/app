@@ -3,8 +3,10 @@ package com.example.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.AudioCategory
+import com.example.audio.AudioPlaybackUiState
 import com.example.audio.AudioStatus
-import com.example.audio.HijaiyahAudioPlayer
+import com.example.audio.CeriaAudioManager
 import com.example.audio.SpeechLang
 import com.example.data.local.CeriaIslamiDatabase
 import com.example.data.local.ChildProfileEntity
@@ -49,10 +51,12 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LearningRepository(
         CeriaIslamiDatabase.getInstance(application).learningDao(),
     )
-    private val audioPlayer = HijaiyahAudioPlayer(application)
+    private val audioManager = CeriaAudioManager(application)
 
-    val audioStatus: StateFlow<AudioStatus> = audioPlayer.status
-    val isSpeaking: StateFlow<Boolean> = audioPlayer.isSpeaking
+    val audioUiState: StateFlow<AudioPlaybackUiState> = audioManager.uiState
+    val audioStatus: StateFlow<AudioStatus> = audioManager.status
+    val isSpeaking: StateFlow<Boolean> = audioManager.isSpeaking
+    val isSalmaGreetingPlaying: StateFlow<Boolean> = audioManager.isSalmaGreetingPlaying
 
     val childProfile: StateFlow<ChildProfileEntity> = repository.childProfile
         .stateIn(
@@ -152,18 +156,86 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playLetterAudio(letter: HijaiyahLetter, harakat: HarakatType) {
-        audioPlayer.speakLetter(letter, harakat)
+        audioManager.playHijaiyahLetter(letter, harakat)
         viewModelScope.launch {
             repository.recordListen(letter.id)
         }
     }
 
-    fun speakPreviewText(text: String, preferArabic: Boolean = false) {
-        audioPlayer.speakText(text, preferArabic = preferArabic)
+    fun speakPreviewText(text: String, preferArabic: Boolean = false, label: String = "Contoh Pelafalan") {
+        audioManager.speak(
+            text = text,
+            lang = if (preferArabic) SpeechLang.ARABIC else SpeechLang.INDONESIAN,
+            label = label,
+            moduleId = "hijaiyah",
+        )
     }
 
-    fun speakWithLang(text: String, lang: SpeechLang) {
-        audioPlayer.speak(text, lang)
+    fun speakWithLang(text: String, lang: SpeechLang, label: String = "Panduan Audio", moduleId: String = "general") {
+        audioManager.speak(text, lang, label = label, moduleId = moduleId)
+    }
+
+    fun playModuleGuide(moduleId: String, label: String, guideAssetKey: String, text: String) {
+        audioManager.playModuleGuide(moduleId, label, guideAssetKey, text)
+    }
+
+    fun playSalmaGreeting() {
+        audioManager.playSalmaGreeting()
+    }
+
+    fun toggleSalmaGreeting() {
+        audioManager.toggleSalmaGreeting()
+    }
+
+    fun stopSalmaGreeting() {
+        audioManager.stop()
+    }
+
+    fun toggleAudioPlayPause() = audioManager.togglePlayPause()
+
+    fun pauseAudio() = audioManager.pause()
+
+    fun resumeAudio() = audioManager.resume()
+
+    fun replayAudio() = audioManager.replay()
+
+    fun stopAudio() = audioManager.stop()
+
+    fun setAudioVolume(volume: Float) = audioManager.setVolume(volume)
+
+    fun toggleAudioMute() = audioManager.toggleMute()
+
+    fun playGameAudio(text: String, lang: SpeechLang = SpeechLang.INDONESIAN) {
+        val isPraise = text.startsWith("MasyaAllah", ignoreCase = true) ||
+            text.startsWith("Benar", ignoreCase = true) ||
+            text.startsWith("Cocok", ignoreCase = true)
+        val isRetry = text.contains("coba lagi", ignoreCase = true) || text.contains("belum tepat", ignoreCase = true)
+        if (isPraise || isRetry) {
+            audioManager.playFeedback(text, moduleId = "game", isPraise = isPraise)
+        } else {
+            audioManager.speak(text, lang, label = "Instruksi Permainan", moduleId = "game")
+        }
+    }
+
+    fun playReportSummary(text: String) {
+        audioManager.playModuleGuide(
+            moduleId = "rapor",
+            label = "Ringkasan Rapor",
+            guideAssetKey = com.example.audio.AudioCatalog.GUIDE_REPORT,
+            text = text,
+        )
+    }
+
+    fun playHijaiyahGuideIfAvailable() {
+        audioManager.playRecordedIfAvailable(
+            assetKey = com.example.audio.AudioCatalog.GUIDE_HIJAIYAH,
+            label = "Panduan Huruf Hijaiyah",
+            moduleId = "hijaiyah",
+        )
+    }
+
+    fun playGameIntroIfAvailable(gameId: String, gameTitle: String) {
+        audioManager.playGameIntroIfAvailable(gameId, gameTitle)
     }
 
     fun toggleMastered(letterId: String) {
@@ -178,8 +250,32 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun recordItemListen(moduleId: String, itemId: String, text: String, lang: SpeechLang = SpeechLang.INDONESIAN) {
-        audioPlayer.speak(text, lang)
+    fun recordItemListen(
+        moduleId: String,
+        itemId: String,
+        text: String,
+        lang: SpeechLang = SpeechLang.INDONESIAN,
+        label: String? = null,
+    ) {
+        val displayLabel = label ?: when {
+            itemId.endsWith("_guide") -> "Panduan Bu Guru Salma"
+            text.length <= 36 -> text
+            else -> text.take(33) + "…"
+        }
+        val category = when {
+            itemId.endsWith("_guide") -> AudioCategory.INSTRUCTION
+            lang == SpeechLang.ARABIC -> AudioCategory.PRAYER_ARABIC
+            lang == SpeechLang.ENGLISH -> AudioCategory.ENGLISH
+            else -> AudioCategory.LEARNING_ITEM
+        }
+        audioManager.playItem(
+            moduleId = moduleId,
+            itemId = itemId,
+            label = displayLabel,
+            text = text,
+            lang = lang,
+            category = category,
+        )
         viewModelScope.launch {
             repository.recordItemListen(moduleId, itemId)
         }
@@ -201,12 +297,19 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.updateAvatar(avatar)
         }
-        val greeting = if (avatar == "girl") {
-            "Assalamu'alaikum, aku Aisyah. Ayo belajar bersama!"
+        val (itemId, greeting, label) = if (avatar == "girl") {
+            Triple("greeting_aisyah", "Assalamu'alaikum! Aku Aisyah. Ayo belajar bersama!", "Sapaan Aisyah")
         } else {
-            "Assalamu'alaikum, aku Rayyan. Ayo belajar bersama!"
+            Triple("greeting_rayyan", "Assalamu'alaikum! Aku Rayyan. Ayo belajar bersama!", "Sapaan Rayyan")
         }
-        audioPlayer.speakText(greeting, preferArabic = false)
+        audioManager.playItem(
+            moduleId = "alphabet",
+            itemId = itemId,
+            label = label,
+            text = greeting,
+            lang = SpeechLang.INDONESIAN,
+            category = AudioCategory.GREETING,
+        )
     }
 
     fun updateChildName(name: String) {
@@ -249,7 +352,7 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun speakQuizPrompt() {
         val target = _quizState.value.targetLetter
-        audioPlayer.speakLetter(target, HarakatType.BASE)
+        audioManager.playHijaiyahLetter(target, HarakatType.BASE)
     }
 
     fun toggleQuizHint() {
@@ -267,7 +370,7 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
                 feedback = QuizFeedback.CORRECT,
                 sessionScore = current.sessionScore + 1,
             )
-            audioPlayer.speakText("MasyaAllah, benar! Ini huruf ${option.name}", preferArabic = false)
+            audioManager.playFeedback("MasyaAllah, benar! Ini huruf ${option.name}", moduleId = "hijaiyah", isPraise = true)
             viewModelScope.launch {
                 repository.recordQuizCorrect(option.id)
             }
@@ -276,7 +379,7 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
                 selectedOptionId = option.id,
                 feedback = QuizFeedback.WRONG,
             )
-            audioPlayer.speakText("Coba lagi ya, semangat!", preferArabic = false)
+            audioManager.playFeedback("Coba lagi ya, semangat!", moduleId = "hijaiyah", isPraise = false)
             viewModelScope.launch {
                 repository.recordQuizAttempt()
             }
@@ -291,7 +394,7 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
             previousId = current.targetLetter.id,
         )
         _quizState.value = next
-        audioPlayer.speakLetter(next.targetLetter, HarakatType.BASE)
+        audioManager.playHijaiyahLetter(next.targetLetter, HarakatType.BASE)
     }
 
     private fun createNextQuizState(round: Int, sessionScore: Int, previousId: String?): QuizState {
@@ -311,7 +414,7 @@ class CeriaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        audioPlayer.release()
+        audioManager.release()
         super.onCleared()
     }
 }

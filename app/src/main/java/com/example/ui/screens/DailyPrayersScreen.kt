@@ -88,8 +88,10 @@ fun DailyPrayersScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(key = "doa_teacher") {
+                    val guideMsg = "Jangan lupa membaca doa setiap hari ya! Ketuk tombol Dengar Arab atau Latin & Arti."
                     TeacherGuideCard(
-                        message = "Jangan lupa membaca doa setiap hari ya! Ketuk tombol Dengar Arab atau Latin & Arti.",
+                        message = guideMsg,
+                        onSpeak = { onListen("guide_doa", guideMsg, SpeechLang.INDONESIAN) },
                     )
                 }
 

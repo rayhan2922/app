@@ -80,8 +80,10 @@ fun AkhlakScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(key = "akhlak_teacher") {
+                    val guideMsg = "Pilih sikap terbaik di setiap cerita agar menjadi anak Muslim yang disayang Allah dan orang tua!"
                     TeacherGuideCard(
-                        message = "Pilih sikap terbaik di setiap cerita agar menjadi anak Muslim yang disayang Allah dan orang tua!",
+                        message = guideMsg,
+                        onSpeak = { onSpeak(guideMsg, SpeechLang.INDONESIAN) },
                     )
                 }
 

@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,8 +46,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.audio.AudioCatalog
 import com.example.data.content.GamesAndAwardsData
 import com.example.data.model.LearningModulesCatalog
+import com.example.ui.components.AudioVolumeDialog
+import com.example.ui.components.GlobalAudioControlBar
 import com.example.ui.components.ParentPinDialog
 import com.example.ui.navigation.Routes
 import com.example.ui.screens.AkhlakScreen
@@ -97,8 +102,10 @@ fun CeriaIslamiApp(
     val itemMasteryMap by viewModel.itemMasteryMap.collectAsStateWithLifecycle()
     val gameScoresMap by viewModel.gameScoresMap.collectAsStateWithLifecycle()
     val recentLogs by viewModel.recentLogs.collectAsStateWithLifecycle()
+    val audioUiState by viewModel.audioUiState.collectAsStateWithLifecycle()
     val audioStatus by viewModel.audioStatus.collectAsStateWithLifecycle()
     val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+    val isSalmaGreetingPlaying by viewModel.isSalmaGreetingPlaying.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val selectedIndex by viewModel.selectedLetterIndex.collectAsStateWithLifecycle()
     val selectedHarakat by viewModel.selectedHarakat.collectAsStateWithLifecycle()
@@ -106,6 +113,7 @@ fun CeriaIslamiApp(
 
     val masteredHijaiyah = progressMap.values.count { it.isMastered }
     var showParentPinGate by remember { mutableStateOf(false) }
+    var showVolumeDialog by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf<String?>(null) }
 
     fun navigateTopLevel(route: String) {
@@ -131,32 +139,42 @@ fun CeriaIslamiApp(
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useNavRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 3.dp,
-                        windowInsets = WindowInsets.navigationBars,
-                    ) {
-                        primaryDestinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label,
-                                    )
-                                },
-                                label = { Text(dest.label, style = MaterialTheme.typography.labelMedium) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = SageDark,
-                                    selectedTextColor = SageDark,
-                                    indicatorColor = SageContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                                modifier = Modifier.testTag(dest.testTag),
-                            )
+                    Column {
+                        GlobalAudioControlBar(
+                            audioState = audioUiState,
+                            onTogglePlayPause = viewModel::toggleAudioPlayPause,
+                            onReplay = viewModel::replayAudio,
+                            onStop = viewModel::stopAudio,
+                            onVolumeChange = viewModel::setAudioVolume,
+                            onToggleMute = viewModel::toggleAudioMute,
+                        )
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 3.dp,
+                            windowInsets = WindowInsets.navigationBars,
+                        ) {
+                            primaryDestinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTopLevel(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label,
+                                        )
+                                    },
+                                    label = { Text(dest.label, style = MaterialTheme.typography.labelMedium) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = SageDark,
+                                        selectedTextColor = SageDark,
+                                        indicatorColor = SageContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    modifier = Modifier.testTag(dest.testTag),
+                                )
+                            }
                         }
                     }
                 }
@@ -194,11 +212,12 @@ fun CeriaIslamiApp(
                     }
                 }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = Routes.HOME,
-                    modifier = Modifier.weight(1f),
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.HOME,
+                        modifier = Modifier.weight(1f),
+                    ) {
                     composable(Routes.HOME) {
                         HomeScreen(
                             childProfile = childProfile,
@@ -209,7 +228,11 @@ fun CeriaIslamiApp(
                             onStartHijaiyah = { navigateTopLevel(Routes.HIJAIYAH) },
                             onOpenProfile = { navController.navigate(Routes.PROFILE) },
                             onOpenParentArea = { requestParentDashboard() },
-                            onSpeakGreeting = viewModel::speakWithLang,
+                            onSpeakGreeting = { _, _ -> viewModel.toggleSalmaGreeting() },
+                            isSalmaGreetingPlaying = isSalmaGreetingPlaying,
+                            onReplayGreeting = viewModel::playSalmaGreeting,
+                            isAudioMuted = audioUiState.isMuted || audioUiState.volume == 0f,
+                            onOpenVolumeSettings = { showVolumeDialog = true },
                             onOpenModule = { module ->
                                 when (module.id) {
                                     LearningModulesCatalog.ID_HIJAIYAH -> navigateTopLevel(Routes.HIJAIYAH)
@@ -230,6 +253,9 @@ fun CeriaIslamiApp(
                     }
 
                     composable(Routes.HIJAIYAH) {
+                        LaunchedEffect(Unit) {
+                            viewModel.playHijaiyahGuideIfAvailable()
+                        }
                         HijaiyahScreen(
                             selectedTab = selectedTab,
                             selectedIndex = selectedIndex,
@@ -357,6 +383,14 @@ fun CeriaIslamiApp(
                             gameScoresMap = gameScoresMap,
                             onBack = { if (!navController.popBackStack()) navigateTopLevel(Routes.HOME) },
                             onOpenGame = { game -> navController.navigate(Routes.gamePlay(game.id)) },
+                            onSpeakGuide = {
+                                viewModel.playModuleGuide(
+                                    moduleId = "game",
+                                    label = "Panduan Game Edukasi",
+                                    guideAssetKey = AudioCatalog.GUIDE_GAMES,
+                                    text = "Ayo pilih 1 dari 11 permainan edukasi seru untuk mengumpulkan bintang kebaikan!",
+                                )
+                            },
                         )
                     }
 
@@ -366,11 +400,14 @@ fun CeriaIslamiApp(
                     ) { entry ->
                         val gameId = entry.arguments?.getString(Routes.GAME_ARG).orEmpty()
                         val game = GamesAndAwardsData.findGame(gameId) ?: GamesAndAwardsData.games.first()
+                        LaunchedEffect(game.id) {
+                            viewModel.playGameIntroIfAvailable(game.id, game.title)
+                        }
                         GamePlayScreen(
                             game = game,
                             stars = childProfile.totalQuizStars,
                             onBack = { navController.popBackStack() },
-                            onSpeak = viewModel::speakWithLang,
+                            onSpeak = { text, lang -> viewModel.playGameAudio(text, lang) },
                             onRecordResult = viewModel::recordGameResult,
                         )
                     }
@@ -385,6 +422,8 @@ fun CeriaIslamiApp(
                             onOpenProfileAwards = { navController.navigate(Routes.PROFILE) },
                             onOpenParentDashboard = { requestParentDashboard() },
                             onGoToHijaiyah = { navigateTopLevel(Routes.HIJAIYAH) },
+                            isSummaryPlaying = audioUiState.isPlaying && audioUiState.activeModuleId == "rapor",
+                            onSpeakSummary = viewModel::playReportSummary,
                         )
                     }
 
@@ -415,8 +454,28 @@ fun CeriaIslamiApp(
                         )
                     }
                 }
+                    if (useNavRail) {
+                        GlobalAudioControlBar(
+                            audioState = audioUiState,
+                            onTogglePlayPause = viewModel::toggleAudioPlayPause,
+                            onReplay = viewModel::replayAudio,
+                            onStop = viewModel::stopAudio,
+                            onVolumeChange = viewModel::setAudioVolume,
+                            onToggleMute = viewModel::toggleAudioMute,
+                        )
+                    }
+                }
             }
         }
+    }
+
+    if (showVolumeDialog) {
+        AudioVolumeDialog(
+            audioState = audioUiState,
+            onVolumeChange = viewModel::setAudioVolume,
+            onToggleMute = viewModel::toggleAudioMute,
+            onDismiss = { showVolumeDialog = false },
+        )
     }
 
     if (showParentPinGate) {
